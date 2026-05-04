@@ -1,0 +1,14 @@
+{
+  "name": "meddic-coach-mcp",
+  "version": "1.0.0",
+  "description": "MEDDIC Coach MCP for AI sales agents and human AEs. Real-time MEDDIC scoring, next-best-question, deal probability, close-play recommendations, mutual action plan generation. The SaaS-sales gold-standard methodology.",
+  "main": "dist/main.js",
+  "type": "module",
+  "scripts": { "build": "tsc", "start": "node dist/main.js", "dev": "npx ts-node src/main.ts" },
+  "keywords": ["mcp", "meddic", "meddpicc", "sales-coaching", "ai-agent", "ai-sdr", "deal-scoring", "b2b-sales"],
+  "author": "Elisabeth Hitz <elibierhitz@gmail.com>",
+  "license": "MIT",
+  "dependencies": { "@modelcontextprotocol/sdk": "^1.0.0" },
+  "devDependencies": { "@types/node": "^20.0.0", "typescript": "^5.3.0", "ts-node": "^10.9.0" },
+  "engines": { "node": ">=18.0.0" }
+}
