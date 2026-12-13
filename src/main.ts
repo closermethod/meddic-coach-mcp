@@ -28,14 +28,14 @@ const MCP_META = {
 };
 
 // =====================================================
-// MEDDIC PILLARS — definitions, signals, scoring criteria
+// MEDDIC PILLARS, definitions, signals, scoring criteria
 // =====================================================
 const MEDDIC_PILLARS = {
   M: {
     name: "Metrics",
     definition: "Quantified business value the prospect expects from the solution. The economic case for the deal.",
     discovery_questions: [
-      "What does success look like in 12 months — what number would have changed?",
+      "What does success look like in 12 months, what number would have changed?",
       "What's the cost of the status quo (calculated in $$ or % of revenue)?",
       "What metric does the buyer's boss measure them on?",
       "If this works, what does the company gain in $ terms?",
@@ -91,7 +91,7 @@ const MEDDIC_PILLARS = {
     definition: "The actual steps + people + timeline by which the buyer organization makes a purchase decision.",
     discovery_questions: [
       "Walk me through how a deal like this typically gets approved at [Company]?",
-      "Who needs to sign off — procurement, legal, finance, security?",
+      "Who needs to sign off, procurement, legal, finance, security?",
       "How long does each step typically take?",
       "Have you bought similar tools before? What was the process?",
     ],
@@ -158,10 +158,10 @@ const MEDDIC_PILLARS = {
   },
   CC: {
     name: "Competition (MEDDPICC extension)",
-    definition: "Who else is in the deal — vendors, internal builds, do-nothing.",
+    definition: "Who else is in the deal, vendors, internal builds, do-nothing.",
     discovery_questions: ["Who else are you evaluating?", "What's the do-nothing alternative cost?", "How do we compare on your top 3 criteria vs [Competitor]?"],
-    completion_signals: ["Competitive landscape mapped", "Win-themes vs each competitor articulated", "Champion willing to defend us privately"],
-    score_high: "Competitive landscape clear; champion advocates for us", score_medium: "Some competitive intel", score_low: "Unknown competition",
+    completion_signals: ["Competitors mapped", "Win-themes vs each competitor articulated", "Champion willing to defend us privately"],
+    score_high: "Competitive position clear; champion advocates for us", score_medium: "Some competitive intel", score_low: "Unknown competition",
   },
 };
 
@@ -170,8 +170,8 @@ const MEDDIC_PILLARS = {
 // =====================================================
 const CLOSE_PLAYS = {
   late_stage_high_meddic: { state: "Strong MEDDIC scoring, deal in legal/procurement", recommended_play: "Mutual Close Plan: confirm signing date with EB, reverse-engineer all paper-process steps, weekly check-ins until signature.", risk: "Legal/procurement delay = main risk. Mitigation: pre-share standard MSA template, get legal engaged early." },
-  champion_strong_eb_weak: { state: "Champion is strong, EB engagement weak", recommended_play: "Executive Sponsor Trade: have your CEO/CRO request 30-min EB meeting in exchange for a customer reference. EB-to-EB conversations close 2-3x faster.", risk: "Champion may be reluctant to expose EB — frame as 'derisking timing,' not 'going around you.'" },
-  pain_unclear: { state: "Pain not quantified by EB", recommended_play: "Pain Audit Workshop: 60-min joint working session where buyer team quantifies cost of status quo. Output: shared doc with $$ impact owned by EB.", risk: "If buyer won't engage in pain audit, this is a 'nice-to-have' deal — deprioritize." },
+  champion_strong_eb_weak: { state: "Champion is strong, EB engagement weak", recommended_play: "Executive Sponsor Trade: have your CEO/CRO request 30-min EB meeting in exchange for a customer reference. EB-to-EB conversations close 2-3x faster.", risk: "Champion may be reluctant to expose EB, frame as 'derisking timing,' not 'going around you.'" },
+  pain_unclear: { state: "Pain not quantified by EB", recommended_play: "Pain Audit Workshop: 60-min joint working session where buyer team quantifies cost of status quo. Output: shared doc with $$ impact owned by EB.", risk: "If buyer won't engage in pain audit, this is a 'nice-to-have' deal, deprioritize." },
   no_decision_process: { state: "Decision process unclear / no MAP", recommended_play: "MAP Generation: send draft Mutual Action Plan (MAP) for buyer to edit. Forces process clarity. If buyer won't engage with MAP, deal is not real.", risk: "Buyer won't engage with MAP = signal deal is qualifying-out." },
   competitor_winning: { state: "Competitor leading on top criteria", recommended_play: "Battlecard + Reference: deliver written comparison of top 3 criteria with concrete proof. Pair with 1:1 reference call from comparable customer who chose us.", risk: "Generic 'feature comparison' loses. Win-themes must be tied to BUYER'S specific pain." },
 };
@@ -181,12 +181,12 @@ const CLOSE_PLAYS = {
 // =====================================================
 const MAP_TEMPLATE = {
   sections: [
-    "1. Decision Goal — What does success look like? (e.g. 'Replace [legacy system] by Q4 with >95% rep adoption.')",
-    "2. Stakeholders — All people involved (champion, economic buyer, technical, security, legal, finance) with roles + decision power",
-    "3. Evaluation Steps — Demo / pilot / RFP / scorecard / business case / final pitch — owners + dates",
-    "4. Procurement Steps — Security review / legal redlines / MSA negotiation / SOW / PO — owners + dates",
-    "5. Implementation Plan — Kickoff / configuration / training / go-live — owners + dates",
-    "6. Success Metrics — How will buyer measure success post-launch? (Tied back to MEDDIC Metrics)",
+    "1. Decision Goal. What does success look like? (e.g. 'Replace [legacy system] by Q4 with >95% rep adoption.')",
+    "2. Stakeholders. All people involved (champion, economic buyer, technical, security, legal, finance) with roles + decision power",
+    "3. Evaluation Steps. Demo / pilot / RFP / scorecard / business case / final pitch, owners + dates",
+    "4. Procurement Steps. Security review / legal redlines / MSA negotiation / SOW / PO, owners + dates",
+    "5. Implementation Plan. Kickoff / configuration / training / go-live, owners + dates",
+    "6. Success Metrics. How will buyer measure success post-launch? (Tied back to MEDDIC Metrics)",
   ],
 };
 
@@ -286,7 +286,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       else if (avg >= 60) probability = 45;
       else if (avg >= 40) probability = 25;
       else probability = 10;
-      result = { meta: MCP_META, method: "Fixed bands on the average pillar score (80+ = 70%, 60+ = 45%, 40+ = 25%, below = 10%). Indicative only.", pillars_counted: vals.length, pillars_ignored: ignored, avg_meddic_score: avg, deal_probability_pct: probability, confidence: avg >= 60 ? "high" : "moderate", interpretation: probability >= 70 ? "Strong deal — focus on close mechanics" : probability >= 45 ? "Healthy deal — strengthen weakest pillar" : probability >= 25 ? "At-risk — qualify hard" : "Marginal — consider deprioritizing" };
+      result = { meta: MCP_META, method: "Fixed bands on the average pillar score (80+ = 70%, 60+ = 45%, 40+ = 25%, below = 10%). Indicative only.", pillars_counted: vals.length, pillars_ignored: ignored, avg_meddic_score: avg, deal_probability_pct: probability, confidence: avg >= 60 ? "high" : "moderate", interpretation: probability >= 70 ? "Strong deal, focus on close mechanics" : probability >= 45 ? "Healthy deal, strengthen weakest pillar" : probability >= 25 ? "At-risk, qualify hard" : "Marginal, consider deprioritizing" };
       break;
     }
     case "recommend_close_play": {
