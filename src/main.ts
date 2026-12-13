@@ -237,21 +237,31 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
 
   switch (name) {
     case "score_meddic_completion": {
-      const summary = (args.deal_summary || "").toLowerCase();
+      const summary = String(args.deal_summary || "").toLowerCase();
+      // A keyword counts only as a whole word, and not when the same clause negates it
+      // ("no champion yet", "pain is unclear"). Still a keyword scan: see the method note in the answer.
+      const NEG_BEFORE = /\b(no|not|without|lack|lacks|lacking|missing|never|zero|unclear|unknown)\b|n't\b/;
+      const NEG_AFTER = /^\s*(is|are|was|were|still|remains|:|-)?\s*(not\b|unclear|unknown|none|missing|tbd|unconfirmed|unidentified)/;
+      const mentions = (re: RegExp) => [...summary.matchAll(re)].some((m) => {
+        const at = m.index ?? 0;
+        const before = summary.slice(Math.max(0, at - 45), at).split(/[.!?;,]/).pop() || "";
+        const after = summary.slice(at + m[0].length, at + m[0].length + 30);
+        return !NEG_BEFORE.test(before) && !NEG_AFTER.test(after);
+      });
       const scores: Record<string, number> = {};
       for (const [pillar, def] of Object.entries(MEDDIC_PILLARS)) {
         const signals = (def as any).completion_signals || [];
         let score = 30;
-        if (/quantified|specific|written|documented|confirmed/i.test(summary)) score += 20;
-        if (/economic buyer|cfo|ceo|vp|director.*budget/i.test(summary) && pillar === "E") score += 20;
-        if (/pain|problem|cost|loss/i.test(summary) && pillar === "I") score += 15;
-        if (/champion|advocate|internal sponsor/i.test(summary) && pillar === "C") score += 20;
-        if (/timeline|by [a-z]+ [0-9]+|q[1-4]/i.test(summary) && (pillar === "D2" || pillar === "M")) score += 15;
+        if (mentions(/\b(quantified|specific|written|documented|confirmed)\b/g)) score += 20;
+        if (mentions(/\b(economic buyer|cfo|ceo|vp)\b|\bdirector\b[^.!?]*\bbudget\b/g) && pillar === "E") score += 20;
+        if (mentions(/\b(pain|pains|problem|problems|cost|costs|loss|losses)\b/g) && pillar === "I") score += 15;
+        if (mentions(/\b(champion|advocate|internal sponsor)\b/g) && pillar === "C") score += 20;
+        if (mentions(/\b(timeline|q[1-4])\b|\bby [a-z]+ [0-9]+/g) && (pillar === "D2" || pillar === "M")) score += 15;
         scores[pillar] = Math.min(100, score);
       }
       const overall = Math.round(Object.values(scores).reduce((a, b) => a + b, 0) / Object.keys(scores).length);
       const weakest = Object.entries(scores).sort((a, b) => a[1] - b[1])[0][0];
-      result = { meta: MCP_META, method: "Keyword scan of the summary text. Indicative only: confirm each pillar against the evidence in the deal.", scores, overall, weakest_pillar: weakest, pillars: MEDDIC_PILLARS, recommendation: `Focus next on strengthening pillar: ${weakest} (${(MEDDIC_PILLARS as any)[weakest].name})` };
+      result = { meta: MCP_META, method: "Keyword scan of the summary text: whole words only, and a keyword negated in its own clause is not counted. Indicative only: confirm each pillar against the evidence in the deal.", scores, overall, weakest_pillar: weakest, pillars: MEDDIC_PILLARS, recommendation: `Focus next on strengthening pillar: ${weakest} (${(MEDDIC_PILLARS as any)[weakest].name})` };
       break;
     }
     case "suggest_next_question": {
@@ -285,7 +295,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       break;
     }
     case "generate_mutual_action_plan": {
-      result = { meta: MCP_META, template: MAP_TEMPLATE, send_template_text: "Hi [Champion], to make sure we're aligned on getting this signed before [date], I drafted a Mutual Action Plan covering decision steps, paper process, and implementation. Open to your edits — should we walk through it on our next call?\n\n[paste MAP sections]\n\n— [Your name]", deal_context: args.deal_context || null };
+      result = { meta: MCP_META, template: MAP_TEMPLATE, send_template_text: "Hi [Champion], to make sure we're aligned on getting this signed before [date], I drafted a Mutual Action Plan covering decision steps, paper process, and implementation. Open to your edits. Should we walk through it on our next call?\n\n[paste MAP sections]\n\n[Your name]", deal_context: args.deal_context || null };
       break;
     }
     default:
