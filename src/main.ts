@@ -266,14 +266,17 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
     }
     case "score_deal_probability": {
       const m = args.meddic_scores || {};
-      const vals = Object.values(m).map((v: any) => Number(v)).filter((v) => Number.isFinite(v));
+      const toScore = (v: any) => typeof v === "number" ? v : (typeof v === "string" && /^\s*\d+(\.\d+)?\s*$/.test(v) ? Number(v) : NaN);
+      const entries = Object.entries(m).map(([k, v]) => [k, toScore(v)] as [string, number]);
+      const vals = entries.filter(([, v]) => Number.isFinite(v) && v >= 0 && v <= 100).map(([, v]) => v);
+      const ignored = entries.filter(([, v]) => !(Number.isFinite(v) && v >= 0 && v <= 100)).map(([k]) => k);
       const avg = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
       let probability = 0;
       if (avg >= 80) probability = 70;
       else if (avg >= 60) probability = 45;
       else if (avg >= 40) probability = 25;
       else probability = 10;
-      result = { meta: MCP_META, method: "Fixed bands on the average pillar score (80+ = 70%, 60+ = 45%, 40+ = 25%, below = 10%). Indicative only.", pillars_counted: vals.length, avg_meddic_score: avg, deal_probability_pct: probability, confidence: avg >= 60 ? "high" : "moderate", interpretation: probability >= 70 ? "Strong deal — focus on close mechanics" : probability >= 45 ? "Healthy deal — strengthen weakest pillar" : probability >= 25 ? "At-risk — qualify hard" : "Marginal — consider deprioritizing" };
+      result = { meta: MCP_META, method: "Fixed bands on the average pillar score (80+ = 70%, 60+ = 45%, 40+ = 25%, below = 10%). Indicative only.", pillars_counted: vals.length, pillars_ignored: ignored, avg_meddic_score: avg, deal_probability_pct: probability, confidence: avg >= 60 ? "high" : "moderate", interpretation: probability >= 70 ? "Strong deal — focus on close mechanics" : probability >= 45 ? "Healthy deal — strengthen weakest pillar" : probability >= 25 ? "At-risk — qualify hard" : "Marginal — consider deprioritizing" };
       break;
     }
     case "recommend_close_play": {
