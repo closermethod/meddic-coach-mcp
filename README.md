@@ -1,4 +1,4 @@
-# MEDDIC Coach MCP — for AI Sales Agents + Human AEs
+# MEDDIC Coach MCP, for AI Sales Agents + Human AEs
 
 MEDDIC Coach MCP for AI sales agents and human AEs. Real-time MEDDIC scoring, next-best-question, deal probability, close-play recommendations, mutual action plan generation. The SaaS-sales gold-standard methodology.
 
