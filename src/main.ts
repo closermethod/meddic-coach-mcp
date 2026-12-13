@@ -1,7 +1,7 @@
 /**
  * MEDDIC Coach MCP Server v1.0
  *
- * Real-time MEDDIC scoring + next-best-question + deal probability + close-play
+ * Indicative MEDDIC scoring + next-best-question + deal probability + close-play
  * recommendations for AI sales agents and human AEs.
  *
  * MEDDIC = Metrics, Economic-buyer, Decision-criteria, Decision-process,
@@ -22,7 +22,7 @@ const MCP_META = {
   last_verified: "2026-Q2",
   methodology: "MEDDIC / MEDDPICC (Metrics, Economic-buyer, Decision-criteria, Decision-process, Paper-process, Identify-pain, Champion, Competition)",
   author: "Elisabeth Hitz",
-  homepage: "https://elisabethhitz-mcp.netlify.app",
+  homepage: "https://mcp.elisabethhitz.com",
   github: "https://github.com/closermethod/meddic-coach-mcp",
   jurisdiction_caveat: "Structured B2B sales methodology framework. Not legal/financial advice. Verify all deal-critical data with prospect directly.",
 };
@@ -199,7 +199,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
   tools: [
     {
       name: "score_meddic_completion",
-      description: "Scores a deal across MEDDIC pillars (Metrics, Economic-buyer, Decision-criteria, Decision-process, Identify-pain, Champion + optional Paper-process and Competition for MEDDPICC). Returns 0-100 score per pillar + overall + gaps.",
+      description: "Scores a deal across MEDDIC pillars (Metrics, Economic-buyer, Decision-criteria, Decision-process, Identify-pain, Champion + optional Paper-process and Competition for MEDDPICC). Returns a 0-100 indicative score per pillar + overall + the weakest pillar. Method: keyword scan of your summary, so treat it as a prompt for review, not a measurement.",
       inputSchema: { type: "object", properties: { deal_summary: { type: "string", description: "Free-text summary of where the deal stands across MEDDIC pillars" } }, required: ["deal_summary"] },
     },
     {
@@ -214,7 +214,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     },
     {
       name: "score_deal_probability",
-      description: "Returns deal-probability score (0-100%) + confidence interval based on MEDDIC pillar completion. Use to prioritize pipeline.",
+      description: "Returns an indicative deal-probability band (10, 25, 45 or 70%) and a confidence label from the average of the pillar scores you pass in. A rule of thumb for ranking pipeline, not a forecast.",
       inputSchema: { type: "object", properties: { meddic_scores: { type: "object", description: "Object with score 0-100 per pillar (M, E, D1, D2, I, C)" } }, required: [] },
     },
     {
@@ -251,7 +251,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       }
       const overall = Math.round(Object.values(scores).reduce((a, b) => a + b, 0) / Object.keys(scores).length);
       const weakest = Object.entries(scores).sort((a, b) => a[1] - b[1])[0][0];
-      result = { meta: MCP_META, scores, overall, weakest_pillar: weakest, pillars: MEDDIC_PILLARS, recommendation: `Focus next on strengthening pillar: ${weakest} (${(MEDDIC_PILLARS as any)[weakest].name})` };
+      result = { meta: MCP_META, method: "Keyword scan of the summary text. Indicative only: confirm each pillar against the evidence in the deal.", scores, overall, weakest_pillar: weakest, pillars: MEDDIC_PILLARS, recommendation: `Focus next on strengthening pillar: ${weakest} (${(MEDDIC_PILLARS as any)[weakest].name})` };
       break;
     }
     case "suggest_next_question": {
@@ -266,13 +266,14 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
     }
     case "score_deal_probability": {
       const m = args.meddic_scores || {};
-      const avg = Object.keys(m).length ? Math.round(Object.values(m).reduce((a: any, b: any) => a + b, 0) / Object.keys(m).length) : 0;
+      const vals = Object.values(m).map((v: any) => Number(v)).filter((v) => Number.isFinite(v));
+      const avg = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
       let probability = 0;
       if (avg >= 80) probability = 70;
       else if (avg >= 60) probability = 45;
       else if (avg >= 40) probability = 25;
       else probability = 10;
-      result = { meta: MCP_META, avg_meddic_score: avg, deal_probability_pct: probability, confidence: avg >= 60 ? "high" : "moderate", interpretation: probability >= 70 ? "Strong deal — focus on close mechanics" : probability >= 45 ? "Healthy deal — strengthen weakest pillar" : probability >= 25 ? "At-risk — qualify hard" : "Marginal — consider deprioritizing" };
+      result = { meta: MCP_META, method: "Fixed bands on the average pillar score (80+ = 70%, 60+ = 45%, 40+ = 25%, below = 10%). Indicative only.", pillars_counted: vals.length, avg_meddic_score: avg, deal_probability_pct: probability, confidence: avg >= 60 ? "high" : "moderate", interpretation: probability >= 70 ? "Strong deal — focus on close mechanics" : probability >= 45 ? "Healthy deal — strengthen weakest pillar" : probability >= 25 ? "At-risk — qualify hard" : "Marginal — consider deprioritizing" };
       break;
     }
     case "recommend_close_play": {
@@ -281,7 +282,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       break;
     }
     case "generate_mutual_action_plan": {
-      result = { meta: MCP_META, template: MAP_TEMPLATE, send_template_text: "Hi [Champion], to make sure we're aligned on getting this signed before [date], I drafted a Mutual Action Plan covering decision steps, paper process, and implementation. Open to your edits — should we walk through it on our next call?\n\n[paste MAP sections]\n\n— Elisabeth", deal_context: args.deal_context || null };
+      result = { meta: MCP_META, template: MAP_TEMPLATE, send_template_text: "Hi [Champion], to make sure we're aligned on getting this signed before [date], I drafted a Mutual Action Plan covering decision steps, paper process, and implementation. Open to your edits — should we walk through it on our next call?\n\n[paste MAP sections]\n\n— [Your name]", deal_context: args.deal_context || null };
       break;
     }
     default:
