@@ -1,7 +1,7 @@
 {
   "actorSpecification": 1,
   "name": "meddic-coach-mcp",
-  "title": "MEDDIC Coach MCP — for AI Sales Agents + Human AEs",
+  "title": "MEDDIC Coach MCP, for AI Sales Agents + Human AEs",
   "description": "MEDDIC Coach MCP for AI sales agents and human AEs. Real-time MEDDIC scoring, next-best-question, deal probability, close-play recommendations, mutual action plan generation. The SaaS-sales gold-standard methodology.",
   "version": "1.0.0",
   "buildTag": "latest",
